@@ -12,7 +12,7 @@ import { Check, Loader2, Mail, Plus, Trash2, Undo2 } from 'lucide-react';
 
 interface Reg { id: string; title: string; source: string | null; frequency: 'monthly' | 'quarterly' | 'annual' | 'once'; anchor: 'calendar' | 'launch' | 'expiry'; due_day: number | null; due_month: number | null; offset_days: number | null; owner_name: string; auto: 'declaration' | 'contact' | null; active: boolean; position: number; note: string | null }
 interface Done { id: number; obligation_id: string; franchisee_id: string; period_key: string; due_on: string | null; done_at: string; done_by: string | null }
-interface FrDates { id: string; trading_since: string | null; agreement_expiry: string | null }
+interface FrDates { id: string; trading_since: string | null; agreement_expiry: string | null; ho_tracked?: boolean | null }
 interface Item { key: string; kind: 'task' | 'reg'; fid: string; title: string; source: string; owner: string; due: string; period: string; regId?: string; taskId?: string; done: boolean; doneAt?: string; doneBy?: string; auto?: boolean }
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -47,7 +47,8 @@ const ObligationsPage: React.FC = () => {
     const [r, d, f, decl, con, set] = await Promise.all([
       supabase.from('ho_obligations').select('*').order('position'),
       supabase.from('ho_obligation_done').select('*').gte('done_at', since),
-      supabase.from('franchisees').select('id, trading_since, agreement_expiry'),
+      supabase.from('franchisees').select('id, trading_since, agreement_expiry, ho_tracked').then(async res =>
+        res.error && /ho_tracked/.test(res.error.message) ? await supabase.from('franchisees').select('id, trading_since, agreement_expiry') : res),
       supabase.from('turnover_declarations').select('franchisee_id, period').eq('status', 'approved').gte('period', since),
       supabase.from('franchisee_contacts').select('franchisee_id, contact_at').gte('contact_at', since),
       supabase.from('contact_log_settings').select('min_contacts_per_month').eq('id', 1).maybeSingle(),
@@ -62,7 +63,9 @@ const ObligationsPage: React.FC = () => {
   };
   useEffect(() => { load(); }, []);
 
-  const active = useMemo(() => franchisees.filter(f => !f.status || f.status === 'active'), [franchisees]);
+  // Franchisees on the obligations list: active, and not switched off under Register > Franchisees tracked.
+  const allActive = useMemo(() => franchisees.filter(f => !f.status || f.status === 'active'), [franchisees]);
+  const active = useMemo(() => allActive.filter(f => dates.find(x => x.id === f.id)?.ho_tracked !== false), [allActive, dates]);
   const datesOf = (fid: string) => {
     const f = franchisees.find(x => x.id === fid); const d = dates.find(x => x.id === fid);
     const launch = d?.trading_since ? parse(d.trading_since) : f?.startDate ? weekDate(f.startDate, 20) : null;
@@ -229,7 +232,10 @@ const ObligationsPage: React.FC = () => {
             })}</tbody>
           </table>
         </div>
-      ) : <RegisterEditor reg={reg} onSaved={load} />}
+      ) : <>
+        <TrackedEditor franchisees={allActive} dates={dates} onSaved={load} />
+        <RegisterEditor reg={reg} onSaved={load} />
+      </>}
     </div>
   );
 };
@@ -262,6 +268,31 @@ const ByFranchisee: React.FC<{ items: Item[]; active: { id: string; name: string
           </React.Fragment>);
         })}</tbody>
       </table>
+    </div>
+  );
+};
+
+const TrackedEditor: React.FC<{ franchisees: { id: string; name: string; territory?: string }[]; dates: FrDates[]; onSaved: () => void }> = ({ franchisees, dates, onSaved }) => {
+  const [busy, setBusy] = useState('');
+  const has = dates.some(d => 'ho_tracked' in d);
+  const on = (id: string) => dates.find(x => x.id === id)?.ho_tracked !== false;
+  const toggle = async (id: string) => {
+    setBusy(id);
+    const { error } = await supabase.from('franchisees').update({ ho_tracked: !on(id) }).eq('id', id);
+    setBusy(''); if (error) alert(error.message); else onSaved();
+  };
+  return (
+    <div className="mt-4 bg-white border border-gray-200 rounded-xl p-4">
+      <h2 className="font-bold text-gray-900">Franchisees tracked</h2>
+      <p className="text-sm text-gray-600 mb-3">Only ticked franchisees appear on To do, By franchisee and By person, and in the weekly email. Untick to clear a franchisee's list; ticking again brings it back (nothing is deleted).</p>
+      {!has ? <p className="text-sm text-amber-700">Run supabase/ho_obligations_tracking.sql in Supabase to switch franchisees on and off.</p> : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1">
+          {franchisees.map(f => (
+            <label key={f.id} className="flex items-center gap-2 text-sm py-0.5 cursor-pointer">
+              <input type="checkbox" checked={on(f.id)} disabled={busy === f.id} onChange={() => toggle(f.id)} />
+              <span className="truncate">{f.name}</span>{f.territory && <span className="text-xs text-gray-400 truncate">{f.territory}</span>}
+            </label>))}
+        </div>)}
     </div>
   );
 };

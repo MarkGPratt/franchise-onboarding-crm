@@ -42,7 +42,7 @@ export const LAUNCH_PLAN: LaunchStage[] = [
     key: 'p2', phase: 2, title: 'Business Plan, Company & Agreement', weeks: [8, 10], when: 'Weeks 8–10',
     summary: 'We work through the numbers together, agree your launch date and sign the agreement.',
     milestones: ['Financial model walk-through', 'Launch date agreed', 'Company registered', 'Franchise Agreement signed', 'Franchise fee paid into trust'],
-    documents: ['Financial model', 'Investment and equipment schedules', 'Franchise Agreement and Division Annexure', 'Services agreement'],
+    documents: ['Financial model', 'Investment and equipment schedules', 'Franchise Agreement and Division Annexure', 'Head Office services explained (what Plan Two does for you)'],
     gate: 'Agreement signed and fee in trust. (Never sooner than 14 days after you received the disclosure document.)',
   },
   {
@@ -55,7 +55,7 @@ export const LAUNCH_PLAN: LaunchStage[] = [
   {
     key: 'p4', phase: 4, title: 'Tax, Banking & Insurance', weeks: [13, 14], when: 'Weeks 13–14',
     summary: 'Your business is registered, banked, insured and set up for monthly reporting.',
-    milestones: ['SARS, UIF and COIDA registrations', 'Business bank account', 'Accounting system set up', 'Insurance in place'],
+    milestones: ['SARS income tax, PAYE, UIF and COIDA registrations', 'Business bank account', 'Accounting system set up', 'Insurance in place'],
     documents: ['Compliance pack checklist', 'Insurance requirements', 'Royalty and marketing fund payment instructions'],
     gate: 'Compliance pack filed with Head Office.',
   },
@@ -97,7 +97,7 @@ export const LAUNCH_PLAN: LaunchStage[] = [
   {
     key: 'p10', phase: 10, title: 'Local Marketing & Launch', weeks: [16, 20], when: 'Weeks 16–20',
     summary: 'Your area knows you are coming, and we decide together that you are ready to trade.',
-    milestones: ['Google Business Profile and local page', 'Launch promotion', 'Prospect list built', 'Go / no-go meeting'],
+    milestones: ['Google Business Profile and local page', 'Launch promotion', 'Prospect list built', 'Soft launch: trial jobs for people you know', 'Go / no-go meeting'],
     documents: ['Local marketing programme', 'Neighbourhood marketing checklist', 'Go / no-go letter'],
     gate: 'Every task done, then go-live.',
   },
@@ -109,6 +109,21 @@ export const LAUNCH_PLAN: LaunchStage[] = [
     gate: 'Onboarding closed and first annual target set.',
   },
 ];
+
+/**
+ * Week number (from enquiry) → the Monday-ish start of that week.
+ * With an agreed launch date (task 2.7) the plan counts back from it: launch = start of week 20.
+ * Before that, it runs forward from the date the portal account was opened (week 4).
+ */
+export const LAUNCH_WEEK = 20;
+export const planWeekDate = (anchor: { launchDate?: string; startDate?: string }, week: number): Date | null => {
+  if (anchor.launchDate) {
+    const d = new Date(anchor.launchDate + 'T00:00:00');
+    d.setDate(d.getDate() + (week - LAUNCH_WEEK) * 7);
+    return d;
+  }
+  return anchor.startDate ? weekDate(anchor.startDate, week) : null;
+};
 
 /** Week number (from enquiry) → date, anchored on the date the portal account was opened (week 4). */
 export const weekDate = (accountOpened: string, week: number) => {

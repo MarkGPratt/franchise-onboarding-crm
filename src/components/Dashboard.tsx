@@ -21,6 +21,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
     return totalTasks ? Math.round((done / totalTasks) * 100) : 0;
   };
 
+  // A franchisee login that is not linked to a franchise record sees nothing of anyone else's
+  if (user.role === 'franchisee' && !user.franchiseeId) {
+    return <div className="p-8 text-gray-500">Your login is not linked to a franchise record yet. Please contact Head Office.</div>;
+  }
+
   // FRANCHISEE-specific dashboard
   if (user.role === 'franchisee' && user.franchiseeId) {
     const me = franchisees.find(f => f.id === user.franchiseeId);
@@ -33,7 +38,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
       <div className="space-y-6">
         <div className="bg-gradient-to-r from-[#1a1a1a] to-[#C41E3A] rounded-2xl p-8 text-white">
           <h1 className="text-3xl font-bold">Welcome, {user.name.split(' ')[0]}</h1>
-          <p className="text-white/80 mt-2">{me?.territory} territory • Launch date: {me?.startDate}</p>
+          <p className="text-white/80 mt-2">{me?.territory} territory{me?.launchDate ? ` • Launch date: ${new Date(me.launchDate + 'T00:00:00').toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</p>
           <div className="mt-6 bg-white/10 backdrop-blur rounded-xl p-5 max-w-xl border border-white/20">
             <div className="flex justify-between text-sm mb-2">
               <span>Onboarding Progress</span>

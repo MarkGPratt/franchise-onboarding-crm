@@ -4,7 +4,7 @@ import type { ChecklistSection } from './seedData';
  * Process Flow lock (Master Process Flow v2 / gated timeline).
  * A task can be ticked only once the gates of the phases before it are ticked.
  * Phases 5–8 open together behind gate 4.15; Phase 10 also needs 5.17 (vehicle road-ready);
- * 9.16 needs 6.13; 10.14 needs every task in Phases 0–10; 10.15 needs 10.14.
+ * 9.16 needs 6.13; 10.15 (course complete) needs every task in Phases 0–10; 10.16 (go/no-go) needs 10.15.
  * The same rules are enforced in the database (supabase/process_flow_lock.sql).
  * Unticking is always allowed.
  */
@@ -55,7 +55,7 @@ export function lockReason(sections: ChecklistSection[], isDone: (id: string) =>
   }
   if (!isSub && isGoNoGo(text)) {
     const cc = sections.flatMap(s => s.tasks).find(t => isCourseComplete(t.text));
-    if (cc && !isDone(cc.id)) return 'Locked until: Training course complete (10.14)';
+    if (cc && !isDone(cc.id)) return 'Locked until: Training course complete (10.15)';
   }
   return null;
 }

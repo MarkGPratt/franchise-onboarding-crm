@@ -110,7 +110,7 @@ begin
      where t.text ~* '^\s*\[GATE\]\s*(\[PROOF\]\s*)?Training course complete' limit 1;
     if v_cc is not null and not exists (select 1 from task_progress p
         where p.franchisee_id = new.franchisee_id and p.task_id = v_cc and p.completed) then
-      raise exception 'Locked until: Training course complete (10.14)';
+      raise exception 'Locked until: Training course complete (10.15)';
     end if;
   end if;
 

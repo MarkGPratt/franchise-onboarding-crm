@@ -30,6 +30,7 @@ export interface Franchisee {
   startDate: string;
   status: string;
   division?: string;
+  launchDate?: string;   // agreed at task 2.7; the Launch Plan counts back from it
 }
 
 export type LeadStatus =
@@ -223,6 +224,7 @@ const mapFranchisee = (r: any): Franchisee => ({
   startDate: r.start_date || '',
   status: r.status || 'active',
   division: r.division || '',
+  launchDate: r.launch_date || undefined,
 });
 
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -757,6 +759,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     supabase.from('franchisees').insert({
       id, name: f.name, email: f.email, phone: f.phone, territory: f.territory,
       start_date: f.startDate || null, status: f.status, division: f.division || null,
+      ...(f.launchDate ? { launch_date: f.launchDate } : {}),
     }).then(({ error }) => { if (error) console.error('addFranchisee:', error.message); });
     logActivity({
       action: 'franchisee.created',
@@ -777,6 +780,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (f.startDate !== undefined) patch.start_date = f.startDate || null;
     if (f.status !== undefined) patch.status = f.status;
     if (f.division !== undefined) patch.division = f.division || null;
+    if (f.launchDate !== undefined) patch.launch_date = f.launchDate || null;
     supabase.from('franchisees').update(patch).eq('id', id).then(({ error }) => { if (error) console.error(error.message); });
   };
   const deleteFranchisee = async (id: string): Promise<{ ok: boolean; error?: string }> => {
@@ -883,6 +887,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       name: lead.contactName, email: lead.email, phone: lead.phone, territory: lead.area,
       startDate: new Date().toISOString().split('T')[0], status: 'active',
       division: lead.division || '',
+      launchDate: lead.plannedLaunchDate || undefined,
     });
     updateLead(leadId, { status: 'converted' });
     logActivity({

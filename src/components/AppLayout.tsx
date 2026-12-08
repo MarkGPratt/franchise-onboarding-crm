@@ -53,7 +53,7 @@ const Shell: React.FC = () => {
 
   const renderPage = () => {
     switch (currentPage) {
-      case 'leads': return <LeadsPage />;
+      case 'leads': return <LeadsPage onOpenFranchisee={id => navigate('franchisees', { franchiseeId: id })} />;
       case 'franchisees':
         return <FranchiseesPage initialFranchiseeId={pageData?.franchiseeId} initialNoteId={pageData?.noteId} />;
       case 'documents': return <DocumentsPage />;

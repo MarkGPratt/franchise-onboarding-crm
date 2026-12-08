@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useData, Lead, Area } from '@/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { notify } from '@/lib/notify';
-import { Plus, X, MessageSquare, ArrowRight, Trash2, Mail, Phone, MapPin, User, Layers, CalendarDays, ListChecks, BarChart3, Table2 } from 'lucide-react';
+import { Plus, X, MessageSquare, ArrowRight, Trash2, Mail, Phone, MapPin, User, Layers, CalendarDays, ListChecks, BarChart3, Table2, Search, Building2 } from 'lucide-react';
 import LeadProcessPanel from './LeadProcessPanel';
 import LeadTodoView from './LeadTodoView';
 import LeadPlannedReport from './LeadPlannedReport';
@@ -34,8 +34,11 @@ const STATUS_FILTERS: { id: string; label: string }[] = [
 
 type View = 'pipeline' | 'todo' | 'planned';
 
-const LeadsPage: React.FC = () => {
-  const { leads, addLead, updateLead, deleteLead, addInteraction, convertLeadToFranchisee, divisions, areas } = useData();
+const norm = (v?: string) => (v || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const digits = (v?: string) => (v || '').replace(/\D/g, '');
+
+const LeadsPage: React.FC<{ onOpenFranchisee?: (id: string) => void }> = ({ onOpenFranchisee }) => {
+  const { leads, franchisees, addLead, updateLead, deleteLead, addInteraction, convertLeadToFranchisee, divisions, areas } = useData();
   const { user, users, addUser } = useAuth();
   const [view, setView] = useState<View>('pipeline');
   const [showForm, setShowForm] = useState(false);
@@ -43,6 +46,7 @@ const LeadsPage: React.FC = () => {
   const [filter, setFilter] = useState<string>('active');
   const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
   const [divisionFilter, setDivisionFilter] = useState<string>('all');
+  const [search, setSearch] = useState('');
 
   const salesUsers = users.filter(u => u.role === 'sales' || u.role === 'admin');
   const defaultAssignee = user?.role === 'sales' ? user.id : (salesUsers[0]?.id || '');
@@ -65,8 +69,27 @@ const LeadsPage: React.FC = () => {
   const matchesStatus = (l: Lead, f: string) =>
     f === 'all' ? true : f === 'active' ? l.status !== 'lost' : l.status === f;
 
+  // Search box: name, email, phone, area, division, status and notes. When searching,
+  // all statuses are searched (so Lost and Converted leads are found too).
+  const q = norm(search);
+  const qDigits = digits(search);
+  const leadMatches = (l: Lead) => {
+    if (!q) return true;
+    const hay = norm([l.contactName, l.email, l.area, l.division, l.status, l.lostReason, ...l.interactions.map(i => i.note)].join(' '));
+    if (q.split(' ').every(w => hay.includes(w))) return true;
+    return qDigits.length >= 4 && digits(l.phone).includes(qDigits);
+  };
+  const searchedLeads = leads.filter(leadMatches);
+  const matchedFranchisees = q
+    ? franchisees.filter(f => {
+        const hay = norm([f.name, f.email, f.territory, f.division, f.status].join(' '));
+        return q.split(' ').every(w => hay.includes(w)) || (qDigits.length >= 4 && digits(f.phone).includes(qDigits));
+      })
+    : [];
+
   const filtered = leads.filter(l => {
-    if (!matchesStatus(l, filter)) return false;
+    if (!leadMatches(l)) return false;
+    if (!q && !matchesStatus(l, filter)) return false;
     if (assigneeFilter !== 'all' && l.assignedTo !== assigneeFilter) return false;
     if (divisionFilter !== 'all' && (l.division || '') !== divisionFilter) return false;
     return true;
@@ -177,14 +200,58 @@ const LeadsPage: React.FC = () => {
         </button>
       </div>
 
+      <div className="bg-white rounded-xl border border-gray-200 p-3">
+        <div className="relative">
+          <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search leads and franchisees by name, email, phone, area, division or note..."
+            className="w-full pl-9 pr-9 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#C41E3A]"
+          />
+          {search && (
+            <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700" title="Clear search">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        {q && (
+          <div className="mt-3 space-y-2">
+            <p className="text-xs text-gray-500">
+              {searchedLeads.length} lead{searchedLeads.length === 1 ? '' : 's'} and {matchedFranchisees.length} franchisee{matchedFranchisees.length === 1 ? '' : 's'} match. Searching all statuses.
+            </p>
+            {matchedFranchisees.length > 0 && (
+              <div>
+                <div className="text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Franchisees</div>
+                <div className="flex flex-wrap gap-2">
+                  {matchedFranchisees.slice(0, 12).map(f => (
+                    <button
+                      key={f.id}
+                      onClick={() => onOpenFranchisee?.(f.id)}
+                      className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-purple-200 bg-purple-50 text-left hover:bg-purple-100"
+                      title="Open this franchisee"
+                    >
+                      <Building2 className="h-4 w-4 text-purple-700" />
+                      <span className="text-sm font-semibold text-gray-900">{f.name}</span>
+                      <span className="text-xs text-gray-600">{[f.territory, f.division].filter(Boolean).join(' · ')}</span>
+                    </button>
+                  ))}
+                  {matchedFranchisees.length > 12 && <span className="text-xs text-gray-500 self-center">+{matchedFranchisees.length - 12} more, refine the search</span>}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       <div className="flex flex-wrap gap-2">
         {tabBtn('pipeline', 'Pipeline', <Table2 className="h-4 w-4" />)}
         {tabBtn('todo', 'To-Do', <ListChecks className="h-4 w-4" />, overdueCount)}
         {tabBtn('planned', 'Planned Dates', <BarChart3 className="h-4 w-4" />)}
       </div>
 
-      {view === 'todo' && <LeadTodoView leads={leads} onOpenLead={l => setSelected(l)} />}
-      {view === 'planned' && <LeadPlannedReport leads={leads} onOpenLead={l => setSelected(l)} />}
+      {view === 'todo' && <LeadTodoView leads={searchedLeads} onOpenLead={l => setSelected(l)} />}
+      {view === 'planned' && <LeadPlannedReport leads={searchedLeads} onOpenLead={l => setSelected(l)} />}
 
       {view === 'pipeline' && (
         <>
@@ -193,9 +260,9 @@ const LeadsPage: React.FC = () => {
               <button
                 key={s.id}
                 onClick={() => setFilter(s.id)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${filter === s.id ? 'bg-[#1a1a1a] text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}`}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${!q && filter === s.id ? 'bg-[#1a1a1a] text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}`}
               >
-                {s.label} ({leads.filter(l => matchesStatus(l, s.id)).length})
+                {s.label} ({searchedLeads.filter(l => matchesStatus(l, s.id)).length})
               </button>
             ))}
             <div className="ml-auto flex items-center gap-2 flex-wrap">
@@ -235,7 +302,7 @@ const LeadsPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {filtered.length === 0 && (
-                  <tr><td colSpan={10} className="text-center py-12 text-gray-500">No leads found.</td></tr>
+                  <tr><td colSpan={10} className="text-center py-12 text-gray-500">{q ? `No leads match "${search}".` : 'No leads found.'}</td></tr>
                 )}
                 {filtered.map(l => {
                   const next = l.processStartDate && isActiveStatus(l.status) ? nextOpenStep(l.processSteps) : null;
