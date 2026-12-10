@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { LayoutDashboard, Users, Briefcase, FileText, ListChecks, LogOut, UserPlus, Bell, Mail, ShieldCheck, Search, ChevronUp, Settings, Megaphone, Rocket, Receipt, BarChart3, ShoppingCart, PhoneCall, ClipboardCheck, GraduationCap } from 'lucide-react';
+import { LayoutDashboard, Users, Briefcase, FileText, ListChecks, LogOut, UserPlus, Bell, Mail, ShieldCheck, Search, ChevronUp, Settings, Megaphone, Rocket, Receipt, BarChart3, ShoppingCart, PhoneCall, ClipboardCheck, GraduationCap, FileCheck } from 'lucide-react';
 
 
 
@@ -42,6 +42,7 @@ const Sidebar: React.FC<SidebarProps> = ({ current, onChange }) => {
     { id: 'marketing', label: user.role === 'franchisee' ? 'Marketing Programme' : 'Marketing Performance', icon: Megaphone, roles: ['admin', 'sales', 'franchisee'] },
     { id: 'documents', label: 'Document Vault', icon: FileText, roles: ['admin', 'sales', 'franchisee'] },
     { id: 'notes-search', label: 'Notes Search', icon: Search, roles: ['admin', 'sales'] },
+    { id: 'final-documents', label: 'Final Documents', icon: FileCheck, roles: ['admin'] },
     { id: 'email-templates', label: 'Email Templates', icon: Mail, roles: ['admin'] },
     { id: 'admin', label: 'Administration', icon: ShieldCheck, roles: ['admin'] },
     { id: 'notifications', label: 'Notifications', icon: Bell, roles: ['admin', 'sales', 'franchisee'] },

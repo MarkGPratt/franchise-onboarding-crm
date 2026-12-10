@@ -23,6 +23,7 @@ import OrdersPage from './OrdersPage';
 import ContactLogPage from './ContactLog';
 import ObligationsPage from './ObligationsPage';
 import KnowledgeChecks from './KnowledgeChecks';
+import FinalDocumentsPage from './FinalDocumentsPage';
 import { Menu, X } from 'lucide-react';
 
 export interface NavOptions { franchiseeId?: string; noteId?: string }
@@ -38,7 +39,7 @@ const Shell: React.FC = () => {
 
   // Restrict access based on role. account-settings is open to everyone.
   const allowedPages: Record<string, string[]> = {
-    admin: ['dashboard', 'leads', 'franchisees', 'obligations', 'knowledge-checks', 'contact-log', 'marketing', 'declarations', 'performance', 'orders', 'launch-plan', 'documents', 'checklist-builder', 'email-templates', 'admin', 'notifications', 'notes-search', 'account-settings'],
+    admin: ['dashboard', 'leads', 'franchisees', 'obligations', 'knowledge-checks', 'contact-log', 'marketing', 'declarations', 'performance', 'orders', 'launch-plan', 'documents', 'final-documents', 'checklist-builder', 'email-templates', 'admin', 'notifications', 'notes-search', 'account-settings'],
     sales: ['dashboard', 'leads', 'franchisees', 'obligations', 'knowledge-checks', 'contact-log', 'marketing', 'declarations', 'performance', 'orders', 'launch-plan', 'documents', 'notifications', 'notes-search', 'account-settings'],
     franchisee: ['dashboard', 'launch-plan', 'checklist-builder', 'declarations', 'performance', 'orders', 'marketing', 'documents', 'notifications', 'account-settings'],
   };
@@ -57,6 +58,7 @@ const Shell: React.FC = () => {
       case 'franchisees':
         return <FranchiseesPage initialFranchiseeId={pageData?.franchiseeId} initialNoteId={pageData?.noteId} />;
       case 'documents': return <DocumentsPage />;
+      case 'final-documents': return <FinalDocumentsPage />;
       case 'checklist-builder':
         if (user.role === 'franchisee') {
           return user.franchiseeId
